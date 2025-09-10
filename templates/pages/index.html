@@ -1,0 +1,153 @@
+{% extends '../base.html' %}
+
+{% load static %}
+
+{% block content %}
+    
+<div class="chat-widget-section">
+    <div class="container">
+        <div class="row"> 
+            <div class="col-md-8 mx-auto">
+                <div class="chat-widget-inner">
+                    <div class="chat-widget-title">
+                        <div class="chat-widget-title-left">
+                            <div class="chat-widget-title-image">
+                                <img src="{% static 'image/ai-logo.png' %}" alt="image">
+                            </div>
+                            <div class="chat-widget-title-name">
+                                <h4>Virtual Math Assistant</h4>
+                            </div>
+                        </div>
+                        <div class="chat-widget-title-right">
+                            <img src="{% static 'image/check.png' %}" alt="">
+                        </div>
+                    </div>
+                    <div class="chat-container">
+                        <div class="chat-widget-body">
+                            <div class="chat-list">
+                                <ul id="chat-message">
+                                    <li>
+                                        <div class="ai_message_section"> 
+                                            <div class="ai-image">
+                                                <img src="{% static 'image/ai-message.png' %}" alt="image">
+                                            </div>
+                                            <div class="ai-massage">
+                                                <span class="ai-name">Assistant</span>
+                                                <div class="ai-response">
+                                                    <span>Hello! I’m your virtual math assistant. Ask me anything, and I’ll help you find the right answer from the question.</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>   
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="chat-widget-footer">
+                            <div class="chat-widget-footer-inner">
+                                <form id="chat-form"> 
+                                    <div class="chat-widget-input">
+                                        <input type="text" id="message-input" name="message" placeholder="Write your question...">
+                                    </div>
+                                    <div class="chat-widget-input-icon">
+                                        <button type="submit">
+                                            <i class="fa-regular fa-paper-plane"></i>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div> 
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    
+    chatForm = document.getElementById('chat-form')
+    messageInput = document.getElementById('message-input')
+    chatMessages = document.getElementById("chat-message")
+    const chatContainer = document.querySelector(".chat-widget-body"); 
+
+
+    chatForm.addEventListener("submit", async function (e) {
+        e.preventDefault();  
+        
+        const userMessage = messageInput.value.trim();
+        if(!userMessage) return
+
+        chatMessages.innerHTML += `
+        <li> 
+            <div class="human_message">
+                <span>${userMessage}</span>
+            </div>
+        </li>
+        `
+
+        messageInput.value = "";
+
+        const typingElement = document.createElement("li");
+        typingElement.innerHTML = `
+            <div class="ai_message_section"> 
+                <div class="ai-image">
+                    <img src="{% static 'image/ai-message.png' %}" alt="image">
+                </div>
+                <div class="ai-massage">
+                    <span class="ai-name">assistant</span>
+                    <div class="ai-response">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatMessages.appendChild(typingElement);
+
+        // Scroll to bottom 
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+
+        const response = await fetch("{% url 'predict' %}", {
+            method: "POST",
+            headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}",  
+            },
+            body: JSON.stringify({ message: userMessage }),
+        });
+
+    
+
+        const data = await response.json();
+        const ai_message = data.response
+
+        // Remove typing indicator
+        typingElement.remove();
+
+        chatMessages.innerHTML += `
+            <li>
+                <div class="ai_message_section"> 
+                    <div class="ai-image">
+                        <img src="{% static 'image/ai-message.png' %}" alt="image">
+                    </div>
+                    <div class="ai-massage">
+                        <span class="ai-name">assistant</span>
+                        <div class="ai-response">
+                            <span>${ai_message}</span>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        `;
+
+        // 4. Optional: Scroll to bottom
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+   });
+</script>
+ 
+{% endblock %}
